@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FiscAL | Simulador Fiscal para Alojamento Local</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #FAFAF8; --card: #FFFFFF; --border: #E8E6E1; --text: #1A1A18; --muted: #6B6962; --accent: #2D6A4F; --accent-dark: #1B4332; --warn: #E07A3A; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background-color: var(--bg); color: var(--text); padding: 40px 20px; line-height: 1.6; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 50px; }
+        .logo { font-family: 'DM Serif Display', serif; font-size: 3rem; color: var(--accent-dark); }
+        .logo span { color: var(--accent); }
+        .main-layout { display: flex; gap: 30px; align-items: flex-start; }
+        .form-section { flex: 1; background: var(--card); padding: 40px; border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.02); }
+        .sidebar { width: 320px; position: sticky; top: 20px; }
+        .section-header { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); margin-bottom: 25px; display: block; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .input-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; }
+        input, select { width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 1rem; background: #FDFDFD; }
+        .calc-btn { width: 100%; background: var(--accent-dark); color: white; padding: 20px; border: none; border-radius: 12px; font-weight: 700; font-size: 1.1rem; cursor: pointer; transition: 0.2s; }
+        .calc-btn:hover { background: var(--accent); }
+        .kit-card { background: var(--accent-dark); color: white; padding: 30px; border-radius: 20px; text-align: center; }
+        .kit-btn { display: block; background: var(--warn); color: white; padding: 16px; border-radius: 10px; text-decoration: none; font-weight: 700; margin-top: 20px; }
+        .results { margin-top: 50px; display: none; }
+        .res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .res-card { background: white; border: 1px solid var(--border); padding: 30px; border-radius: 16px; position: relative; }
+        .res-card.active { border: 2px solid var(--accent); transform: scale(1.02); }
+        .badge { position: absolute; top: -12px; left: 20px; background: var(--accent); color: white; font-size: 0.7rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+        @media (max-width: 850px) { .main-layout { flex-direction: column; } .sidebar { width: 100%; } .input-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 class="logo">Fisc<span>AL</span></h1>
+        <p>Simulador fiscal para Alojamento Local 2026.</p>
+    </header>
+
+    <div class="main-layout">
+        <div class="form-section">
+            <span class="section-header">Simulação</span>
+            <div class="input-grid">
+                <div class="input-group"><label>Faturação Bruta (€)</label><input type="number" id="receita" value="25000"></div>
+                <div class="input-group"><label>Despesas Totais (€)</label><input type="number" id="despesas" value="5000"></div>
+                <div class="input-group"><label>Zona de Contenção?</label><select id="contencao"><option value="0.35">Não (Coef. 0.35)</option><option value="0.50">Sim (Coef. 0.50)</option></select></div>
+                <div class="input-group"><label>Outros Rendimentos (€)</label><input type="number" id="outros" value="0"></div>
+                <div class="input-group"><label>Estado Civil</label><select id="civil"><option value="solteiro">Solteiro</option><option value="casado">Casado (Conjunta)</option></select></div>
+                <div class="input-group"><label>N.º Dependentes</label><input type="number" id="dependentes" value="0"></div>
+            </div>
+            <button class="calc-btn" onclick="calcular()">Calcular Melhor Cenário</button>
+        </div>
+
+        <div class="sidebar">
+            <div class="kit-card">
+                <h3>Kit Fiscal 2026</h3>
+                <p style="font-size: 0.9rem; opacity: 0.8;">Obtenha o Excel Tracker para controlo total.</p>
+                <div style="font-size: 2rem; font-weight: 700; margin: 20px 0; color: #D8F3DC;">39€</div>
+                <a href="TEU_LINK_GUMROAD" class="kit-btn">Quero o Kit Completo</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="results" class="results">
+        <h2 style="font-family: 'DM Serif Display'; margin-bottom: 30px; text-align: center;">Melhores Opções Fiscais</h2>
+        <div class="res-grid" id="res-grid"></div>
+    </div>
+</div>
+
+<script>
+    function calcular() {
+        const receita = parseFloat(document.getElementById('receita').value) || 0;
+        const despesas = parseFloat(document.getElementById('despesas').value) || 0;
+        const coef = parseFloat(document.getElementById('contencao').value);
+        const outros = parseFloat(document.getElementById('outros').value) || 0;
+        const dependentes = parseInt(document.getElementById('dependentes').value) || 0;
+        const ehCasado = document.getElementById('civil').value === 'casado';
+
+        const escaloes = [
+            {limite: 7703, taxa: 0.1325, parcela: 0},
+            {limite: 11623, taxa: 0.18, parcela: 365.89},
+            {limite: 16472, taxa: 0.23, parcela: 946.96},
+            {limite: 21321, taxa: 0.26, parcela: 1441.14},
+            {limite: 27146, taxa: 0.3275, parcela: 1879.52},
+            {limite: 39791, taxa: 0.37, parcela: 3033.64}
+        ];
+
+        function calcIRS(rendimento) {
+            let divisor = ehCasado ? 2 : 1;
+            let rend_per_capita = rendimento / divisor;
+            let esc = escaloes.find(e => rend_per_capita <= e.limite) || escaloes[escaloes.length-1];
+            let imposto_por_pessoa = (rend_per_capita * esc.taxa) - esc.parcela;
+            let total = (imposto_por_pessoa * divisor) - (dependentes * 600);
+            return Math.max(0, total);
+        }
+
+        // Simplificado: Rendimento sobre faturação * coeficiente
+        const rend_simp = (receita * coef) + outros;
+        const ss_simp = (receita * coef) * 0.7 * 0.214;
+        const total_simp = calcIRS(rend_simp) + ss_simp;
+
+        // Organizada: Rendimento sobre lucro (faturação - despesas - custo contabilista)
+        const lucro = Math.max(0, receita - despesas - 1200);
+        const rend_org = lucro + outros;
+        const ss_org = lucro * 0.7 * 0.214;
+        const total_org = calcIRS(rend_org) + ss_org + 1200;
+
+        // Empresa: IRC 17% sobre lucro + custos fixos
+        const total_emp = Math.max(0, (receita - despesas - 1500) * 0.17) + 1500;
+
+        const regimes = [
+            {nome: "Regime Simplificado", valor: total_simp, nota: "Mais simples e sem contabilidade."},
+            {nome: "Contab. Organizada", valor: total_org, nota: "Vantajoso se despesas > 35% faturação."},
+            {nome: "Empresa (IRC)", valor: total_emp, nota: "Eficiente para volumes elevados."}
+        ].sort((a,b) => a.valor - b.valor);
+
+        const grid = document.getElementById('res-grid');
+        grid.innerHTML = '';
+        document.getElementById('results').style.display = 'block';
+
+        regimes.forEach((r, i) => {
+            grid.innerHTML += `
+                <div class="res-card ${i === 0 ? 'active' : ''}">
+                    ${i === 0 ? '<span class="badge">RECOMENDADO</span>' : ''}
+                    <h4 style="color:var(--accent); margin-bottom:10px;">${r.nome}</h4>
+                    <div style="font-size: 1.8rem; font-weight: 700; margin-bottom: 10px;">€${Math.round(r.valor).toLocaleString('pt-PT')} <span style="font-size:0.8rem; color:var(--muted); font-weight:400;">/ano</span></div>
+                    <p style="font-size: 0.85rem; color: var(--muted);">${r.nota}</p>
+                </div>
+            `;
+        });
+        window.scrollTo({ top: document.getElementById('results').offsetTop - 20, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
